@@ -5,3 +5,5 @@ node_modules/
 *.mov
 *.MOV
 *-raw.mp4
+.vercel
+.env*
