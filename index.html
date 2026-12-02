@@ -2,31 +2,358 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Site Name</title>
-  <meta name="description" content="Short description of the business.">
-  <meta name="theme-color" content="#0b0b0c">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Set The Tone Lacrosse | Anyone. Any level. Every day.</title>
+  <meta name="description" content="Set The Tone Lacrosse: private and group training, camps, 3v3 tournaments, custom stringing, and coaching development. Anyone. Any level. Every day.">
+  <meta name="theme-color" content="#0A0A0A">
 
-  <!-- Open Graph (fill in per client) -->
-  <meta property="og:title" content="Site Name">
-  <meta property="og:description" content="Short description of the business.">
+  <meta property="og:title" content="Set The Tone Lacrosse">
+  <meta property="og:description" content="Training, camps, 3v3 tournaments, custom stringing, and coaching development. Anyone. Any level. Every day.">
   <meta property="og:type" content="website">
-  <!-- <meta property="og:image" content="/assets/img/og.jpg"> -->
+  <meta property="og:image" content="/assets/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
-  <!-- Favicons (add from client logo) -->
-  <!-- <link rel="icon" href="/assets/img/favicon.png"> -->
-  <!-- <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"> -->
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="/assets/frames/f001.webp">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
-  <main>
-    <section class="hero">
-      <h1>STT — coming soon</h1>
-      <p>Ready to build.</p>
+<body class="is-loading">
+  <a class="skip" href="#mission">Skip to content</a>
+
+  <!-- LOADER -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <img src="/assets/img/stt-logo.png" alt="" class="loader__logo" width="1400" height="704">
+      <div class="loader__bar"><span id="loaderFill"></span></div>
+      <div class="loader__pct" id="loaderPct">0%</div>
+    </div>
+    <div class="loader__wipe"></div>
+  </div>
+
+  <!-- NAV -->
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__logo" aria-label="Set The Tone Lacrosse home">
+      <img src="/assets/img/stt-logo.png" alt="Set The Tone Lacrosse logo" width="1400" height="704">
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#training">Training</a>
+      <a href="#camps">Camps</a>
+      <a href="#stringing">Stringing</a>
+      <a href="#coaches">Coaches</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="btn btn--sm nav__cta" data-register="Training"><span>Book Now</span></button>
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+  </header>
+
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer__bg"></div>
+    <nav class="drawer__panel" aria-label="Mobile">
+      <a href="#training">Training</a>
+      <a href="#camps">Camps</a>
+      <a href="#stringing">Stringing</a>
+      <a href="#coaches">Coaches</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <button class="btn" data-register="Training"><span>Book Now</span></button>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- HERO SCROLL ANIMATION -->
+    <section class="intro" id="intro" aria-label="Set The Tone">
+      <div class="stage" id="stage">
+        <canvas class="stage__canvas" id="canvas" aria-hidden="true"></canvas>
+        <div class="stage__vignette" aria-hidden="true"></div>
+        <div class="stage__hint" id="hint" aria-hidden="true"><span>Scroll</span><i></i></div>
+        <div class="stage__flash" aria-hidden="true"></div>
+        <div class="hero" id="hero">
+          <div class="hero__slash" aria-hidden="true"></div>
+          <h1 class="hero__title">Set <em>the tone.</em></h1>
+          <p class="hero__tag">Anyone. Any level. Every day.</p>
+          <div class="hero__ctas">
+            <button class="btn" data-register="Training"><span>Book Training</span></button>
+            <a class="btn btn--ghost" href="#camps"><span>View Camps</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISSION -->
+    <section class="section mission" id="mission">
+      <div class="wrap mission__grid">
+        <div>
+          <p class="eyebrow" data-reveal>Our mission</p>
+          <h2 class="title" data-reveal>Lacrosse <em>for everyone.</em></h2>
+        </div>
+        <div class="mission__body">
+          <p class="lead" data-reveal>Set The Tone was founded by <strong>Anthony Courcelle</strong> to make lacrosse accessible to everyone.</p>
+          <p data-reveal>We bring high-quality coaching and training to every athlete, care about the development of the player, and teach what it takes to be a great teammate, all while keeping the love of the game as high as possible.</p>
+          <ul class="pillars" data-stagger>
+            <li><span>01</span>Player development</li>
+            <li><span>02</span>Teamwork</li>
+            <li><span>03</span>Love of the game</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRAINING -->
+    <section class="section section--cut training" id="training">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Training. Development. Results.</p>
+        <h2 class="title" data-reveal>Train <em>with STT.</em></h2>
+        <div class="cards" data-stagger>
+          <article class="card" data-tilt>
+            <span class="card__num">01</span>
+            <h3>Private Training</h3>
+            <p class="card__sub">One-on-one work built around your goals.</p>
+            <p>Stick skills, shooting, footwork, lacrosse IQ, and video feedback. Built for tryouts and recruiting.</p>
+            <button class="btn btn--sm" data-register="Private Training"><span>Sign Up</span></button>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">02</span>
+            <h3>Group &amp; Line Training</h3>
+            <p class="card__sub">Small groups, high intensity, big impact.</p>
+            <p>Position-specific work for attack, midfield, defense, and goalies. For teams, clubs, and friend groups.</p>
+            <button class="btn btn--sm" data-register="Group &amp; Line Training"><span>Sign Up</span></button>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">03</span>
+            <h3>Online Training</h3>
+            <p class="card__sub">Train from anywhere.</p>
+            <p>Remote training resources straight from the STT coaches.</p>
+            <button class="btn btn--sm" data-register="Online Training"><span>Sign Up</span></button>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">04</span>
+            <h3>Training Packets</h3>
+            <p class="card__sub">Drills, plans, and systems.</p>
+            <p>Downloadable drills, practice plans, and systems for players at every level.</p>
+            <button class="btn btn--sm" data-register="Training Packets"><span>Sign Up</span></button>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">05</span>
+            <h3>Recruitment Seminars</h3>
+            <p class="card__sub">Know the path.</p>
+            <p>Online sessions that walk players and families through college recruiting.</p>
+            <button class="btn btn--sm" data-register="Recruitment Seminars"><span>Sign Up</span></button>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">06</span>
+            <h3>Clinics &amp; 3v3 Tournaments</h3>
+            <p class="card__sub">Camps, clinics, and 3v3 events.</p>
+            <p>More touches, more reps, more fun. Compete and get better in a single afternoon.</p>
+            <button class="btn btn--sm" data-register="Clinics &amp; 3v3 Tournaments"><span>Sign Up</span></button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED EVENT -->
+    <section class="event" id="event" aria-label="Featured event">
+      <img class="event__bg" src="/assets/frames/f024.webp" alt="" loading="lazy" decoding="async" width="1280" height="720">
+      <div class="event__shade" aria-hidden="true"></div>
+      <div class="wrap event__inner">
+        <p class="tagline" data-reveal><span>Featured event</span></p>
+        <h2 class="event__title" data-reveal>STT Sandbar <em>Showdown</em></h2>
+        <p class="event__sub" data-reveal>3v3 Lacrosse Tournament &middot; Dania Beach</p>
+        <ul class="event__facts" data-stagger>
+          <li><b>Open</b> Division</li>
+          <li><b>Men's</b> Division</li>
+          <li><b>Prize</b> for the winner</li>
+          <li><b>Raffle</b> on site</li>
+        </ul>
+        <div data-reveal><button class="btn" data-register="STT Sandbar Showdown"><span>Sign Up</span></button></div>
+      </div>
+    </section>
+
+    <!-- CAMPS -->
+    <section class="section camps" id="camps">
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker__track">
+          <span>Dates dropping soon</span><span>Upcoming camps</span><span>Dates dropping soon</span><span>Upcoming camps</span><span>Dates dropping soon</span><span>Upcoming camps</span><span>Dates dropping soon</span><span>Upcoming camps</span>
+        </div>
+      </div>
+      <div class="wrap camps__inner">
+        <div>
+          <p class="eyebrow" data-reveal>Camps</p>
+          <h2 class="title" data-reveal>Upcoming <em>camps.</em></h2>
+          <p class="lead" data-reveal>Dates dropping soon. Get notified the moment registration opens.</p>
+        </div>
+        <form class="inline-form js-fake" data-reveal novalidate>
+          <label class="sr" for="campEmail">Email</label>
+          <input id="campEmail" type="email" name="email" placeholder="Your email" required autocomplete="email">
+          <button class="btn" type="submit"><span>Notify Me</span></button>
+          <p class="form-ok" role="status"><i class="tick"></i>You're on the list.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- STRINGING -->
+    <section class="section section--cut stringing" id="stringing">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow" data-reveal>Custom stringing</p>
+          <h2 class="title" data-reveal>Your pocket. <em>Dialed in.</em></h2>
+          <p class="lead" data-reveal>Custom pockets built for your position and your style, using quality mesh and strings.</p>
+          <div data-reveal><button class="btn" data-register="Custom Stringing"><span>Order Now</span></button></div>
+        </div>
+        <ul class="checks" data-stagger>
+          <li>Built for your position</li>
+          <li>Tuned to your style</li>
+          <li>Quality mesh and strings</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- COACHING DEVELOPMENT -->
+    <section class="section coaches" id="coaches">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Coaching development</p>
+        <h2 class="title" data-reveal>Coach <em>the coaches.</em></h2>
+        <div class="cards cards--2" data-stagger>
+          <article class="card" data-tilt>
+            <span class="card__num">01</span>
+            <h3>Coaches Clinic</h3>
+            <p>Practice planning, skill teaching, drills, and building team culture.</p>
+            <a class="btn btn--sm" href="#contact" data-topic="Coaching Development"><span>Contact Us</span></a>
+          </article>
+          <article class="card" data-tilt>
+            <span class="card__num">02</span>
+            <h3>Team Development</h3>
+            <p>Skills, systems, and team habits that carry from practice to game day.</p>
+            <a class="btn btn--sm" href="#contact" data-topic="Coaching Development"><span>Contact Us</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARTICLES -->
+    <section class="section section--cut articles" id="articles">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>Knowledge. Mindset. Growth.</p>
+        <h2 class="title" data-reveal>Articles &amp; <em>resources.</em></h2>
+        <p class="lead" data-reveal>Practical lacrosse content for players, parents, and coaches.</p>
+        <div class="cards cards--3" data-stagger>
+          <article class="card card--soon" data-tilt><span class="pill">For players</span><h3>Coming soon</h3><p>New content on the way.</p></article>
+          <article class="card card--soon" data-tilt><span class="pill">For parents</span><h3>Coming soon</h3><p>New content on the way.</p></article>
+          <article class="card card--soon" data-tilt><span class="pill">For coaches</span><h3>Coming soon</h3><p>New content on the way.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section about" id="about">
+      <div class="wrap">
+        <p class="eyebrow" data-reveal>About STT</p>
+        <h2 class="title" data-reveal>Everything <em>lacrosse.</em></h2>
+        <ul class="offer" data-stagger>
+          <li>Camps</li>
+          <li>Private &amp; group training</li>
+          <li>3v3 tournaments</li>
+          <li>Box &amp; wheelchair lacrosse</li>
+          <li>Online recruitment seminars</li>
+          <li>Coaches clinics</li>
+          <li>Training packets</li>
+          <li>Custom stringing</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- NEWSLETTER -->
+    <section class="newsletter" id="newsletter">
+      <div class="wrap newsletter__inner">
+        <h2 class="title title--xl" data-reveal>Join the <em>movement.</em></h2>
+        <p class="lead" data-reveal>Training tips, drills, camp updates, and exclusive content.</p>
+        <form class="inline-form js-fake" data-reveal novalidate>
+          <label class="sr" for="nlEmail">Email</label>
+          <input id="nlEmail" type="email" name="email" placeholder="Your email" required autocomplete="email">
+          <button class="btn" type="submit"><span>Sign Up</span></button>
+          <p class="form-ok" role="status"><i class="tick"></i>Welcome to the movement.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section contact" id="contact">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow" data-reveal>Contact</p>
+          <h2 class="title" data-reveal>Let's <em>talk.</em></h2>
+          <p class="lead" data-reveal>Questions about training, camps, stringing, or coaching? Send a message and the STT team will get back to you.</p>
+          <a class="ig" data-reveal href="https://www.instagram.com/setthetonelacrosse/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+            @setthetonelacrosse
+          </a>
+        </div>
+        <form class="contact__form js-fake" data-reveal novalidate>
+          <div class="field"><label for="cName">Name</label><input id="cName" name="name" required autocomplete="name"></div>
+          <div class="field"><label for="cEmail">Email</label><input id="cEmail" type="email" name="email" required autocomplete="email"></div>
+          <div class="field"><label for="cTopic">Topic</label>
+            <select id="cTopic" name="topic">
+              <option>Camps</option><option>Training</option><option>Stringing</option><option>Coaching Development</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field"><label for="cMsg">Message</label><textarea id="cMsg" name="message" rows="4" required></textarea></div>
+          <button class="btn" type="submit"><span>Send Message</span></button>
+          <p class="form-ok" role="status"><i class="tick"></i>Message received. We'll be in touch.</p>
+        </form>
+      </div>
     </section>
   </main>
 
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <img src="/assets/img/stt-logo.png" alt="Set The Tone Lacrosse logo" class="footer__logo" loading="lazy" width="1400" height="704">
+      <p class="footer__tag">Anyone. Any level. Every day.</p>
+      <a href="https://www.instagram.com/setthetonelacrosse/" target="_blank" rel="noopener">@setthetonelacrosse</a>
+      <p class="footer__copy">&copy; 2026 Set The Tone Lacrosse</p>
+    </div>
+  </footer>
+
+  <!-- REGISTRATION PANEL (mockup: nothing is sent or saved) -->
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet__bg" data-close></div>
+    <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <button class="sheet__x" data-close aria-label="Close">&times;</button>
+      <p class="eyebrow">Registration</p>
+      <h2 class="sheet__title" id="sheetTitle">Training</h2>
+      <form class="sheet__form" id="sheetForm" novalidate>
+        <div class="field"><label for="rName">Player name</label><input id="rName" required autocomplete="off"></div>
+        <div class="row">
+          <div class="field"><label for="rAge">Age</label><input id="rAge" type="number" min="4" max="99" inputmode="numeric" required></div>
+          <div class="field"><label for="rPos">Position</label>
+            <select id="rPos" required><option value="">Select</option><option>Attack</option><option>Midfield</option><option>Defense</option><option>Goalie</option><option>Not sure yet</option></select>
+          </div>
+        </div>
+        <div class="field"><label for="rParent">Parent / guardian</label><input id="rParent" autocomplete="off"></div>
+        <div class="row">
+          <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" required autocomplete="off"></div>
+          <div class="field"><label for="rPhone">Phone</label><input id="rPhone" type="tel" autocomplete="off"></div>
+        </div>
+        <button class="btn btn--full" type="submit"><span>Continue to Payment</span></button>
+      </form>
+      <div class="sheet__done" role="status">
+        <i class="tick tick--lg"></i>
+        <h3>Registration opens soon.</h3>
+        <p>Check back shortly or join the newsletter to hear first.</p>
+        <button class="btn btn--ghost" data-close><span>Close</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
   <script src="/script.js" defer></script>
 </body>
 </html>

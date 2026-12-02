@@ -7,3 +7,4 @@ node_modules/
 *-raw.mp4
 .vercel
 .env*
+.claude/
