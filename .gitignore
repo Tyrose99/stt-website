@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+
+# Raw source videos (convert to H.264 MP4, then delete)
+*.mov
+*.MOV
+*-raw.mp4
