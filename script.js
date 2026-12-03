@@ -25,7 +25,6 @@
   const VIDEO_PART = 0.8;            // video uses the first 80% of the sequence, glass the last 20%
   const FAST_SCROLL = 0.2 / VIDEO_PART; // = first 20% of the whole sequence
   const SEQ_END = 5 / 5.4;           // pinned scroll = 5.4 screens: 5 for the sequence, 0.4 holding the revealed hero
-  const BREAK_AT = 0.4;              // within the glass part: cracks before this point, shards falling after
   const frames = new Array(FRAME_COUNT);
   const colors = new Array(FRAME_COUNT).fill('rgb(48,37,39)');
 
@@ -148,189 +147,396 @@
     if (c !== lastColor) { intro.style.setProperty('--vbg', c); lastColor = c; }
   }
 
-  /* ---------------- Broken glass ---------------- */
-  // Spiderweb cracks race out from where the ball hits, then the glass breaks into
-  // angular shards (each carrying its piece of the last frame) that fall with gravity,
-  // spin and tilt. Fully driven by scroll, so scrolling up puts the glass back together.
+  /* ---------------- Ball hits the glass ---------------- */
+  // A sheet of clear glass sits between the viewer and the scene. Everything below is a
+  // pure function of g (0..1 = the glass part of the scroll), so scrolling back reverses it.
+  //   0.00-0.10  impact: ball squashes against the glass, small flash at the contact point (+ CSS shake)
+  //   0.03-0.13  cracks shoot out: radial + broken concentric rings + crushed zone
+  //   0.10-0.50  ball rebounds into the scene: shrinks, spins, arcs down, fades
+  //   0.15-0.40  glass holds while secondary cracks creep out
+  //   0.40-1.00  glass gives way: center first, then outward; shards fall with physics
+  const T_FADE = 0.06, T_CRACK0 = 0.03, T_CRACK1 = 0.13, T_SEC0 = 0.16, T_HOLD = 0.4, T_REB0 = 0.1, T_REB1 = 0.5;
+  const BALL_SRC_FRAME = 88;                                 // last frame where the whole ball is in view
+  const BALL_SRC = { cx: 0.499, cy: 0.496, r: 0.24 };        // measured: center (fractions), radius (fraction of width)
+  const BALL_END_R = 0.5;                                    // ball radius in the final frame (fraction of width)
+
   const glass = $('#glass'), gctx = glass.getContext('2d');
-  let G = null;            // built glass: { shards, spokes, rings, cx, cy, maxR, w, h }
+  let G = null;            // built scene (see buildGlass)
   let glassState = -1;     // last drawn value (avoid redundant redraws)
 
   const rng = (() => { let s = 1337; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const smooth01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+  // The hero, drawn into a canvas from its real layout, so shards can show it refracted.
+  const snapHero = (w, h, dpr) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    const sr = stage.getBoundingClientRect();
+    const vw = stage.clientWidth, vh = stage.clientHeight;
+    x.fillStyle = '#0A0A0A'; x.fillRect(0, 0, w, h);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // red glow behind the hero (stage::after)
+    x.save();
+    x.translate(vw * 0.5, vh * 0.55); x.scale(vw * 0.707, vh * 0.778);
+    const rg = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+    rg.addColorStop(0, 'rgba(225,20,28,.22)'); rg.addColorStop(0.6, 'rgba(225,20,28,0)');
+    x.fillStyle = rg; x.fillRect(-2, -2, 4, 4);
+    x.restore();
+    // red slash band
+    const sl = $('.hero__slash').getBoundingClientRect();
+    x.save();
+    x.translate(sl.left + sl.width / 2 - sr.left, sl.top + sl.height / 2 - sr.top);
+    x.rotate(-8 * Math.PI / 180);
+    const bw = vw * 1.7, bh = vh * 0.26;
+    const lg = x.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    lg.addColorStop(0, 'rgba(225,20,28,0)'); lg.addColorStop(0.3, 'rgba(225,20,28,.18)'); lg.addColorStop(0.5, 'rgba(225,20,28,.32)');
+    lg.addColorStop(0.7, 'rgba(225,20,28,.18)'); lg.addColorStop(1, 'rgba(225,20,28,0)');
+    x.fillStyle = lg; x.fillRect(-bw / 2, -bh / 2, bw, bh);
+    x.restore();
+    // text, word by word at its real position
+    const setFont = (el) => {
+      const cs = getComputedStyle(el);
+      x.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ('letterSpacing' in x) x.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      x.fillStyle = cs.color;
+      return cs;
+    };
+    const drawWords = (root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const el = node.parentElement, cs = setFont(el);
+        const asc = x.measureText('H').fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.8;
+        const txt = node.textContent, upper = cs.textTransform === 'uppercase';
+        const re = /\S+/g; let m;
+        while ((m = re.exec(txt))) {
+          const range = document.createRange(); range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+          const r = range.getBoundingClientRect();
+          if (!r.width) continue;
+          x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+          x.fillText(upper ? m[0].toUpperCase() : m[0], r.left - sr.left, r.top - sr.top + asc);
+        }
+      }
+    };
+    drawWords($('.hero__title')); drawWords($('.hero__tag'));
+    // buttons
+    $$('.hero__ctas .btn').forEach((b) => {
+      const r = b.getBoundingClientRect(), bw2 = b.offsetWidth, bh2 = b.offsetHeight;
+      x.save();
+      x.translate(r.left + r.width / 2 - sr.left, r.top + r.height / 2 - sr.top);
+      x.save(); x.transform(1, 0, Math.tan(-8 * Math.PI / 180), 1, 0, 0);
+      if (b.classList.contains('btn--ghost')) { x.strokeStyle = '#F5F5F5'; x.lineWidth = 2; x.strokeRect(-bw2 / 2 + 1, -bh2 / 2 + 1, bw2 - 2, bh2 - 2); }
+      else { x.fillStyle = '#E1141C'; x.fillRect(-bw2 / 2, -bh2 / 2, bw2, bh2); }
+      x.restore();
+      const span = b.querySelector('span'); setFont(span); x.fillStyle = '#F5F5F5';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(span.textContent.toUpperCase(), 0, 1);
+      x.restore();
+    });
+    return c;
+  };
 
   const buildGlass = () => {
-    const img = frames[FRAME_COUNT - 1];
+    const last = frames[FRAME_COUNT - 1], src = frames[BALL_SRC_FRAME];
     const w = canvas.width, h = canvas.height;
-    if (!img || !w || !h) return null;
+    if (!last || !src || !w || !h) return null;
     glass.width = w; glass.height = h;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = w / stage.clientWidth;
+    const pl = placeFrame(last, w, h, FRAME_COUNT - 1);
+    const fs = pl.dw / last.naturalWidth;
+    const cx = pl.dx + pl.dw * 0.5, cy = pl.dy + pl.dh * 0.5;          // contact point = ball center
+    const ballR = BALL_END_R * last.naturalWidth * fs;
 
-    // Texture = the last frame exactly as the video canvas shows it.
+    // last video frame, for a seamless hand-off from the video canvas
     const tex = document.createElement('canvas'); tex.width = w; tex.height = h;
-    const t = tex.getContext('2d');
-    const pl = placeFrame(img, w, h, FRAME_COUNT - 1);
-    t.fillStyle = colors[FRAME_COUNT - 1]; t.fillRect(0, 0, w, h);
-    t.drawImage(img, pl.dx, pl.dy, pl.dw, pl.dh);
+    const tc = tex.getContext('2d');
+    tc.fillStyle = colors[FRAME_COUNT - 1]; tc.fillRect(0, 0, w, h);
+    tc.drawImage(last, pl.dx, pl.dy, pl.dw, pl.dh);
 
-    // Impact point = ball center.
-    const cx = pl.dx + pl.dw * 0.5, cy = pl.dy + pl.dh * 0.5;
-    const maxR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * 1.04;
+    // ball sprite cut from the video
+    const sR = BALL_SRC.r * src.naturalWidth, bs = Math.ceil(sR * 2);
+    const ball = document.createElement('canvas'); ball.width = ball.height = bs;
+    const bc = ball.getContext('2d');
+    bc.beginPath(); bc.arc(bs / 2, bs / 2, sR * 0.985, 0, Math.PI * 2); bc.clip();
+    bc.drawImage(src, bs / 2 - BALL_SRC.cx * src.naturalWidth, bs / 2 - BALL_SRC.cy * src.naturalHeight);
+    const rim = bc.createRadialGradient(bs / 2, bs / 2, sR * 0.55, bs / 2, bs / 2, sR);
+    rim.addColorStop(0, 'rgba(120,40,40,0)'); rim.addColorStop(1, 'rgba(120,40,40,.28)');
+    bc.fillStyle = rim; bc.fillRect(0, 0, bs, bs);
 
-    // Spokes (radial cracks) x rings (spiderweb), jittered so it looks like real glass.
-    const A = 15;
-    const RING = [0, 0.035, 0.085, 0.16, 0.26, 0.39, 0.55, 0.75, 1.0];
+    const hero = snapHero(w, h, dpr);
+
+    // ---- crack pattern: radial spokes x concentric rings, denser near the center ----
+    const maxR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+    const A = 18;
+    const RING = [0, .014, .03, .05, .078, .115, .165, .235, .33, .46, .63, .82, 1.12];
+    const K = RING.length - 1, CRUSH = 4;                              // rings < CRUSH = crushed zone
     const step = (Math.PI * 2) / A;
-    const ang = []; for (let a = 0; a < A; a++) ang.push(a * step + (rng() - 0.5) * step * 0.7);
+    const ang = []; for (let a = 0; a < A; a++) ang.push(a * step + (rng() - 0.5) * step * 0.6);
     const V = ang.map((base) => RING.map((rf, k) => {
       if (k === 0) return [cx, cy];
-      const r = rf * maxR * (k === RING.length - 1 ? 1 : 1 + (rng() - 0.5) * 0.22);
-      const an = base + (rng() - 0.5) * step * 0.25;
+      const r = rf * maxR * (k === K ? 1 : 1 + (rng() - 0.5) * 0.2);
+      const an = base + (rng() - 0.5) * step * 0.22;
       return [cx + Math.cos(an) * r, cy + Math.sin(an) * r];
     }));
-
-    // Jagged midpoints so cracks zig-zag like real glass (shared by cracks and shard edges).
-    const K = RING.length - 1;
     const kink = (p, q, amt) => {
       const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1];
       const j = (rng() - 0.5) * 2 * amt;
       return [mx - dy * j, my + dx * j];
     };
-    const M = V.map((col) => col.slice(0, K).map((p, k) => kink(p, col[k + 1], 0.13)));          // on spokes
-    const RM = V.map((col, a) => col.map((p, k) => (k === 0 || k === K ? null : kink(p, V[(a + 1) % A][k], 0.1)))); // on rings
-    const ringPath = (a, k) => (RM[a][k] ? [RM[a][k]] : []);
+    const M = V.map((col) => col.slice(0, K).map((p, k) => kink(p, col[k + 1], 0.07)));       // slightly jagged spokes
+    const RM = V.map((col, a) => col.map((p, k) => (k === 0 || k === K ? null : kink(p, V[(a + 1) % A][k], 0.09))));
+    const dist = (p) => Math.hypot(p[0] - cx, p[1] - cy);
 
-    // Shard polygons between neighbouring spokes and rings (some split into angular pieces).
+    // crack segments, each with a radius and an appear time (primary burst or later secondary creep)
+    const segs = [];   // { pts:[...], r, prim, ts }
+    const spokeLen = ang.map(() => (0.4 + rng() * 0.6));               // uneven primary lengths (fraction of maxR)
+    V.forEach((col, a) => {
+      for (let k = 0; k < K; k++) {
+        const pts = [col[k], M[a][k], col[k + 1]];
+        const r0 = dist(col[k]);
+        segs.push({ pts, r: r0, prim: r0 < spokeLen[a] * maxR, ts: T_SEC0 + (r0 / maxR) * (T_HOLD - 0.04 - T_SEC0) });
+      }
+    });
+    for (let k = 1; k < K; k++) for (let a = 0; a < A; a++) {
+      const p = V[a][k], q = V[(a + 1) % A][k];
+      const pts = rng() < 0.5 ? [p, RM[a][k], q] : [q, RM[a][k], p];
+      const pr = k < CRUSH ? 0.95 : clamp(0.9 - k * 0.07, 0.25, 0.9);
+      segs.push({ pts, r: Math.min(dist(p), dist(q)), prim: rng() < pr, ts: T_SEC0 + rng() * (T_HOLD - 0.04 - T_SEC0) });
+    }
+
+    // ---- shards from the crack pattern (crushed zone split into many tiny pieces) ----
     const polys = [];
     for (let a = 0; a < A; a++) {
       const b = (a + 1) % A;
       for (let k = 0; k < K; k++) {
         const Va0 = V[a][k], Va1 = V[a][k + 1], Vb1 = V[b][k + 1], Vb0 = V[b][k];
-        const outer = ringPath(a, k + 1), inner = ringPath(a, k);
-        if (k === 0) { polys.push([Va0, M[a][0], Va1, ...outer, Vb1, M[b][0]]); continue; }
-        if (k >= 2 && rng() < 0.55) {
-          if (rng() < 0.5) {
-            polys.push([Va0, M[a][k], Va1, ...outer, Vb1]);
-            polys.push([Vb1, M[b][k], Vb0, ...inner, Va0]);
-          } else {
-            polys.push([Va1, ...outer, Vb1, M[b][k], Vb0]);
-            polys.push([Vb0, ...inner, Va0, M[a][k], Va1]);
-          }
-        } else polys.push([Va0, M[a][k], Va1, ...outer, Vb1, M[b][k], Vb0, ...inner]);
+        const outer = RM[a][k + 1] ? [RM[a][k + 1]] : [], inner = RM[a][k] ? [RM[a][k]] : [];
+        const poly = k === 0 ? [Va0, M[a][0], Va1, ...outer, Vb1, M[b][0]] : [Va0, M[a][k], Va1, ...outer, Vb1, M[b][k], Vb0, ...inner];
+        if (k > 0 && k < CRUSH) {
+          // crushed zone: cut along a diagonal, add that crack to the burst
+          const d0 = rng() < 0.5;
+          const p = d0 ? Va0 : Vb0, q = d0 ? Vb1 : Va1, mid = kink(p, q, 0.12);
+          segs.push({ pts: [p, mid, q], r: dist(p), prim: true, ts: 0 });
+          if (d0) { polys.push([Va0, M[a][k], Va1, ...outer, Vb1, mid]); polys.push([Vb1, M[b][k], Vb0, ...inner, Va0, mid]); }
+          else { polys.push([Va1, ...outer, Vb1, M[b][k], Vb0, mid]); polys.push([Vb0, ...inner, Va0, M[a][k], Va1, mid]); }
+        } else polys.push(poly);
       }
     }
 
-    const shards = [];
-    for (const poly of polys) {
-      let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity, sx = 0, sy = 0;
-      for (const [x, y] of poly) { minx = Math.min(minx, x); miny = Math.min(miny, y); maxx = Math.max(maxx, x); maxy = Math.max(maxy, y); sx += x; sy += y; }
-      minx = Math.max(Math.floor(minx) - 2, -4); miny = Math.max(Math.floor(miny) - 2, -4);
-      maxx = Math.min(Math.ceil(maxx) + 2, w + 4); maxy = Math.min(Math.ceil(maxy) + 2, h + 4);
-      const bw = maxx - minx, bh = maxy - miny;
-      if (bw < 2 || bh < 2) continue;
-      const gx = sx / poly.length, gy = sy / poly.length;
-      const cv = document.createElement('canvas'); cv.width = bw; cv.height = bh;
-      const c = cv.getContext('2d');
-      c.translate(-minx, -miny);
-      c.beginPath(); poly.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
-      c.save(); c.clip(); c.drawImage(tex, 0, 0);
-      // a faint sheen so shards read as glass once they tilt
-      const sh = c.createLinearGradient(minx, miny, maxx, maxy);
-      sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.06)');
-      c.fillStyle = sh; c.fill(); c.restore();
-      c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(70,20,20,.35)'; c.lineWidth = 2.6 * dpr; c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.1 * dpr; c.stroke();
+    const shards = polys.map((poly) => {
+      let area = 0, gx = 0, gy = 0, minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+      for (let i = 0; i < poly.length; i++) {
+        const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+        area += x1 * y2 - x2 * y1;
+        gx += x1; gy += y1;
+        minx = Math.min(minx, x1); maxx = Math.max(maxx, x1); miny = Math.min(miny, y1); maxy = Math.max(maxy, y1);
+      }
+      area = Math.abs(area) / 2; gx /= poly.length; gy /= poly.length;
+      const size = Math.sqrt(area), nd = dist([gx, gy]) / maxR;
+      const small = size < 26 * dpr;
+      const ddx = gx - cx, ddy = gy - cy, dl = Math.hypot(ddx, ddy) || 1;
+      const sh = {
+        rel: poly.map(([x, y]) => [x - gx, y - gy]), gx, gy, size, small,
+        rad: Math.max(maxx - minx, maxy - miny),
+        onscreen: maxx > -10 && minx < w + 10 && maxy > -10 && miny < h + 10,
+        release: Math.min(0.84, T_HOLD + 0.42 * Math.pow(nd, 0.85) + rng() * 0.05),
+        grav: small ? 1.7 + rng() * 0.5 : 2.6 + rng() * 0.7,           // big pieces drop heavier
+        vx: (ddx / dl) * (0.03 + rng() * 0.07), vy: -rng() * 0.05,
+        flut: small ? (0.01 + rng() * 0.02) : 0, flutF: 8 + rng() * 10, ph: rng() * 6.28,
+        spin: (rng() - 0.5) * (small ? 8 : 2.2),
+        tx: (rng() - 0.5) * (small ? 10 : 4), ty: (rng() - 0.5) * (small ? 10 : 4),
+        push: 0.05 + rng() * (small ? 0.15 : 0.3),                     // forward, toward the viewer
+        ox: (rng() - 0.5) * 7 * dpr, oy: (rng() - 0.5) * 7 * dpr,       // refraction shift
+      };
+      // glitter: a few sparkles where the piece breaks loose
+      sh.glit = Array.from({ length: small ? 1 : 3 }, () => ({
+        dx: (rng() - 0.5) * size, dy: (rng() - 0.5) * size, vx: (rng() - 0.5) * 0.25, vy: -rng() * 0.15,
+        life: 0.07 + rng() * 0.08, s: (0.8 + rng() * 1.6) * dpr, tw: rng() * 50,
+      }));
+      return sh;
+    }).filter((s) => s.onscreen);
 
-      const dx = gx - cx, dy = gy - cy, dist = Math.hypot(dx, dy) || 1;
-      const nd = dist / maxR;
-      shards.push({
-        cv, minx, miny, ox: gx - minx, oy: gy - miny, gx, gy,
-        delay: nd * 0.38 + rng() * 0.08,                       // center shards go first
-        vx: (dx / dist) * (0.10 + rng() * 0.22),               // burst outward
-        vy: (dy / dist) * (0.06 + rng() * 0.14) - rng() * 0.08,
-        spin: (rng() - 0.5) * (2.4 + (1 - nd) * 3),
-        tilt: (rng() - 0.5) * 5,
-        grow: 0.08 + (1 - nd) * 0.3 + rng() * 0.1,              // comes toward the viewer
-      });
-    }
-
-    // Crack paths for the "racing outward" stage.
-    const spokes = V.map((col, a) => {
-      const pts = [col[0]];
-      for (let k = 0; k < K; k++) pts.push(M[a][k], col[k + 1]);
-      return pts.map(([x, y]) => [x, y, Math.hypot(x - cx, y - cy)]);
+    // dust kicked off the crushed zone at impact
+    const dust = Array.from({ length: 70 }, () => {
+      const an = rng() * Math.PI * 2, sp = 0.02 + rng() * 0.12;
+      return { vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, born: 0.03 + rng() * 0.05, life: 0.15 + rng() * 0.15, s: (0.6 + rng() * 1.8) * dpr };
     });
-    const rings = [];
-    for (let k = 1; k < K; k++) for (let a = 0; a < A; a++) {
-      const p = V[a][k], q = V[(a + 1) % A][k];
-      const pts = rng() < 0.5 ? [p, RM[a][k], q] : [q, RM[a][k], p];   // grows from one side
-      rings.push({ pts, r: Math.min(Math.hypot(p[0] - cx, p[1] - cy), Math.hypot(q[0] - cx, q[1] - cy)) });
-    }
+
     glassState = -1;
-    return { shards, spokes, rings, cx, cy, maxR, w, h, dpr };
+    return { w, h, dpr, cx, cy, maxR, ballR, tex, ball, bs, sR, hero, segs, shards, dust, crushR: RING[CRUSH] * maxR };
   };
 
-  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
-
-  const drawCracks = (g, prog) => {
-    const R = easeOut(prog) * g.maxR;
+  // ---- drawing helpers ----
+  const addSeg = (pts, f, ox, oy) => {         // f: 0..1 along a 3-point polyline
+    const [a, m, b] = pts;
+    gctx.moveTo(a[0] + ox, a[1] + oy);
+    const t = f * 2;
+    if (t <= 1) gctx.lineTo(a[0] + (m[0] - a[0]) * t + ox, a[1] + (m[1] - a[1]) * t + oy);
+    else { gctx.lineTo(m[0] + ox, m[1] + oy); gctx.lineTo(m[0] + (b[0] - m[0]) * (t - 1) + ox, m[1] + (b[1] - m[1]) * (t - 1) + oy); }
+  };
+  // thin cracks that catch the light: soft glow, dark edge on one side, bright silver edge on the other
+  const strokeCracks = (addAll, d) => {
+    const passes = [[4 * d, 'rgba(255,255,255,.06)', 0, 0], [1.3 * d, 'rgba(0,0,0,.45)', 0.7 * d, 0.7 * d], [0.9 * d, 'rgba(236,244,255,.95)', -0.35 * d, -0.35 * d]];
     gctx.lineCap = 'round'; gctx.lineJoin = 'round';
-    for (const pass of [['rgba(60,10,10,.35)', 3 * g.dpr], ['rgba(255,255,255,.92)', 1.15 * g.dpr]]) {
-      gctx.strokeStyle = pass[0]; gctx.lineWidth = pass[1];
-      gctx.beginPath();
-      for (const sp of g.spokes) {
-        gctx.moveTo(g.cx, g.cy);
-        for (let k = 1; k < sp.length; k++) {
-          const [x, y, d] = sp[k], [px, py, pd] = sp[k - 1];
-          if (d <= R) { gctx.lineTo(x, y); continue; }
-          const f = (R - pd) / (d - pd); if (f > 0) gctx.lineTo(px + (x - px) * f, py + (y - py) * f);
-          break;
-        }
-      }
-      for (const s of g.rings) {
-        if (R <= s.r) continue;
-        const f = clamp((R - s.r) / (s.r * 0.5 + 20 * g.dpr), 0, 1) * 2;   // 0..2 along the two-segment path
-        const [a, m, b] = s.pts;
-        gctx.moveTo(a[0], a[1]);
-        if (f <= 1) gctx.lineTo(a[0] + (m[0] - a[0]) * f, a[1] + (m[1] - a[1]) * f);
-        else { gctx.lineTo(m[0], m[1]); gctx.lineTo(m[0] + (b[0] - m[0]) * (f - 1), m[1] + (b[1] - m[1]) * (f - 1)); }
-      }
-      gctx.stroke();
-    }
-    // bright impact point
-    const glow = gctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, 40 * g.dpr);
-    glow.addColorStop(0, `rgba(255,255,255,${0.9 * Math.min(1, prog * 4)})`); glow.addColorStop(1, 'rgba(255,255,255,0)');
-    gctx.fillStyle = glow; gctx.fillRect(g.cx - 40 * g.dpr, g.cy - 40 * g.dpr, 80 * g.dpr, 80 * g.dpr);
+    for (const [lw, col, ox, oy] of passes) { gctx.beginPath(); addAll(ox, oy); gctx.lineWidth = lw; gctx.strokeStyle = col; gctx.stroke(); }
+  };
+  const glassSheen = (g) => {
+    const lg = gctx.createLinearGradient(0, 0, g.w, g.h);
+    lg.addColorStop(0, 'rgba(210,230,255,.07)'); lg.addColorStop(0.35, 'rgba(210,230,255,.015)');
+    lg.addColorStop(0.5, 'rgba(255,255,255,.07)'); lg.addColorStop(0.62, 'rgba(210,230,255,.01)'); lg.addColorStop(1, 'rgba(210,230,255,.05)');
+    return lg;
   };
 
-  const drawShards = (g, t) => {
-    for (const s of g.shards) {
-      const lt = clamp((t - s.delay) / (1 - s.delay), 0, 1);
-      if (lt <= 0) { gctx.drawImage(s.cv, s.minx, s.miny); continue; }
-      const alpha = lt > 0.72 ? 1 - (lt - 0.72) / 0.28 : 1;
-      if (alpha <= 0) continue;
-      const x = s.gx + s.vx * lt * g.w * 0.9;
-      const y = s.gy + s.vy * lt * g.h * 0.7 + 1.5 * g.h * lt * lt;       // gravity
-      const tilt = s.tilt * lt, sc = 1 + s.grow * lt;
-      gctx.save();
-      gctx.globalAlpha = alpha;
-      gctx.translate(x, y);
-      gctx.rotate(s.spin * lt);
-      gctx.scale(sc * Math.max(0.12, Math.abs(Math.cos(tilt))), sc * Math.max(0.3, Math.abs(Math.cos(tilt * 0.6))));
-      gctx.drawImage(s.cv, -s.ox, -s.oy);
-      gctx.restore();
+  const drawBall = (g, s) => {
+    if (s >= T_REB1) return;
+    let r = g.ballR, x = g.cx, y = g.cy, kx = 1, ky = 1, rot = 0, a = 1;
+    if (s < T_REB0) {                                   // rubber compression, then spring back
+      const t = s / T_REB0;
+      const q = 0.07 * Math.sin(Math.PI * Math.min(1, t * 1.15)) - (t > 0.87 ? 0.015 * Math.sin(Math.PI * (t - 0.87) / 0.13) : 0);
+      kx = 1 + q; ky = 1 - q * 0.85;
+    } else {                                            // rebound: away from the viewer, slower, spinning, falling
+      const t = (s - T_REB0) / (T_REB1 - T_REB0);
+      const e = 1 - Math.pow(1 - t, 1.7);
+      r = g.ballR / (1 + e * 24);
+      x = g.cx + g.w * 0.05 * e;
+      y = g.cy + g.h * (-0.05 * e + 0.34 * t * t);
+      rot = t * 1.6;
+      a = t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1;
+    }
+    gctx.save();
+    gctx.globalAlpha = a;
+    gctx.translate(x, y); gctx.rotate(rot); gctx.scale(kx, ky);
+    const k = g.bs / (2 * g.sR);
+    gctx.drawImage(g.ball, -r * k, -r * k, 2 * r * k, 2 * r * k);
+    gctx.restore();
+    if (s >= T_REB0 && a > 0) {                          // soft glow around the receding ball
+      const gl = gctx.createRadialGradient(x, y, r * 0.8, x, y, r * 1.7);
+      gl.addColorStop(0, `rgba(255,200,190,${0.35 * a})`); gl.addColorStop(1, 'rgba(255,200,190,0)');
+      gctx.fillStyle = gl; gctx.fillRect(x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4);
     }
   };
 
   const drawGlass = (s) => {
-    const key = Math.round(s * 2000);
+    const key = Math.round(s * 4000);
     if (key === glassState) return;
     if (s <= 0) { gctx.clearRect(0, 0, glass.width, glass.height); glassState = key; return; }
     if (!G) G = buildGlass();
     if (!G) return;
-    gctx.clearRect(0, 0, G.w, G.h);
-    if (s < BREAK_AT) drawCracks(G, clamp((s - 0.02) / (BREAK_AT - 0.1), 0, 1));
-    else drawShards(G, (s - BREAK_AT) / (1 - BREAK_AT));
+    const g = G, d = g.dpr;
+    gctx.clearRect(0, 0, g.w, g.h);
+
+    // 1. hand-off from the video, 2. the ball (behind the glass)
+    if (s < T_FADE) { gctx.globalAlpha = 1 - s / T_FADE; gctx.drawImage(g.tex, 0, 0); gctx.globalAlpha = 1; }
+    drawBall(g, s);
+
+    // 3. glass still in the frame: sheen + cracks
+    if (s < T_HOLD) {
+      gctx.fillStyle = glassSheen(g); gctx.fillRect(0, 0, g.w, g.h);
+      const P = easeOut(clamp((s - T_CRACK0) / (T_CRACK1 - T_CRACK0), 0, 1)), R = P * g.maxR * 1.15;
+      if (P > 0) {
+        // frosted crushed zone
+        const cz = gctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.crushR * 1.2);
+        cz.addColorStop(0, `rgba(255,255,255,${0.32 * P})`); cz.addColorStop(0.5, `rgba(235,242,255,${0.12 * P})`); cz.addColorStop(1, 'rgba(235,242,255,0)');
+        gctx.fillStyle = cz; gctx.fillRect(g.cx - g.crushR * 1.2, g.cy - g.crushR * 1.2, g.crushR * 2.4, g.crushR * 2.4);
+        strokeCracks((ox, oy) => {
+          for (const sg of g.segs) {
+            let f = 0;
+            if (sg.prim && R > sg.r) f = clamp((R - sg.r) / (sg.r * 0.35 + 18 * d), 0, 1);
+            if (s > sg.ts) f = Math.max(f, clamp((s - sg.ts) / 0.05, 0, 1));
+            if (f > 0) addSeg(sg.pts, f, ox, oy);
+          }
+        }, d);
+      }
+    } else {
+      // pieces still in place: sheen + their crack edges
+      const t = s;
+      const inPlace = g.shards.filter((sh) => t < sh.release);
+      const addPolys = (ox, oy) => {
+        for (const sh of inPlace) {
+          sh.rel.forEach(([x, y], i) => (i ? gctx.lineTo(sh.gx + x + ox, sh.gy + y + oy) : gctx.moveTo(sh.gx + x + ox, sh.gy + y + oy)));
+          gctx.closePath();
+        }
+      };
+      if (inPlace.length) {
+        gctx.save(); gctx.beginPath(); addPolys(0, 0); gctx.clip();
+        gctx.fillStyle = glassSheen(g); gctx.fillRect(0, 0, g.w, g.h);
+        gctx.restore();
+        strokeCracks(addPolys, d);
+      }
+      // 4. falling shards
+      for (const sh of g.shards) {
+        if (t < sh.release) continue;
+        const tau = (t - sh.release) / (1 - sh.release);
+        const alpha = tau > 0.78 ? 1 - (tau - 0.78) / 0.22 : 1;
+        if (alpha <= 0) continue;
+        const px = sh.gx + sh.vx * tau * g.w + sh.flut * g.w * Math.sin(sh.ph + tau * sh.flutF);
+        const py = sh.gy + sh.vy * tau * g.h + 0.5 * sh.grav * tau * tau * g.h * 1.3;
+        const ax = sh.tx * tau, ay = sh.ty * tau;
+        const sx = Math.max(0.08, Math.abs(Math.cos(ay))), sy = Math.max(0.08, Math.abs(Math.cos(ax)));
+        const sc = 1 + sh.push * tau;
+        const spec = Math.pow(clamp((Math.sin(ax) * 0.6 + Math.sin(ay) * 0.8 + 1) / 2, 0, 1), 3);   // light glint
+        gctx.save();
+        gctx.globalAlpha = alpha;
+        gctx.translate(px, py); gctx.rotate(sh.spin * tau); gctx.scale(sc * sx, sc * sy);
+        gctx.beginPath();
+        sh.rel.forEach(([x, y], i) => (i ? gctx.lineTo(x, y) : gctx.moveTo(x, y)));
+        gctx.closePath();
+        gctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (!sh.small) {
+          // refraction: the hero behind this piece, shifted and slightly magnified
+          gctx.save(); gctx.clip();
+          const rr = sh.rad * sc * 0.75 + 4 * d;
+          const bx = Math.max(0, px - rr), by = Math.max(0, py - rr), bw = Math.min(g.w, px + rr) - bx, bh = Math.min(g.h, py + rr) - by;
+          if (bw > 1 && bh > 1) {
+            const mag = 1.04, shiftX = sh.ox + Math.sin(ay) * 6 * d, shiftY = sh.oy + Math.sin(ax) * 6 * d;
+            const sw = bw / mag, shh = bh / mag;
+            const sx0 = clamp(bx + (bw - sw) / 2 + shiftX, 0, g.w - sw), sy0 = clamp(by + (bh - shh) / 2 + shiftY, 0, g.h - shh);
+            gctx.drawImage(g.hero, sx0, sy0, sw, shh, bx, by, bw, bh);
+          }
+          gctx.fillStyle = `rgba(215,232,255,${0.04 + 0.2 * spec})`; gctx.fill();
+          gctx.restore();
+        } else {
+          gctx.fillStyle = `rgba(235,244,255,${0.1 + 0.55 * spec})`; gctx.fill();
+        }
+        gctx.lineJoin = 'round';
+        gctx.lineWidth = 2 * d; gctx.strokeStyle = 'rgba(0,0,0,.35)'; gctx.stroke();
+        gctx.lineWidth = 1 * d; gctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.65 * spec})`; gctx.stroke();
+        gctx.restore();
+      }
+      // glitter where pieces break loose
+      for (const sh of g.shards) {
+        for (const p of sh.glit) {
+          const lt = (t - sh.release) / p.life;
+          if (lt <= 0 || lt >= 1) continue;
+          const x = sh.gx + p.dx + p.vx * lt * g.w * p.life * 3, y = sh.gy + p.dy + (p.vy + 0.9 * lt) * lt * g.h * p.life * 3;
+          const tw = 0.5 + 0.5 * Math.sin(p.tw + lt * 40);
+          gctx.globalAlpha = Math.sin(Math.PI * lt) * tw;
+          gctx.fillStyle = '#F2F8FF';
+          gctx.fillRect(x - p.s, y - p.s * 0.25, p.s * 2, p.s * 0.5); gctx.fillRect(x - p.s * 0.25, y - p.s, p.s * 0.5, p.s * 2);
+        }
+      }
+      gctx.globalAlpha = 1;
+    }
+
+    // dust off the crushed zone
+    for (const p of g.dust) {
+      const lt = (s - p.born) / p.life;
+      if (lt <= 0 || lt >= 1) continue;
+      gctx.globalAlpha = 0.45 * Math.sin(Math.PI * lt);
+      gctx.fillStyle = '#FFFFFF';
+      gctx.fillRect(g.cx + p.vx * lt * g.w - p.s / 2, g.cy + (p.vy * lt + 0.05 * lt * lt) * g.h - p.s / 2, p.s, p.s);
+    }
+    gctx.globalAlpha = 1;
+
+    // tiny bright flash exactly at the contact point
+    if (s < 0.09) {
+      const f = s / 0.09, I = f < 0.25 ? f / 0.25 : 1 - (f - 0.25) / 0.75;
+      const fr = (30 + 110 * f) * d;
+      const fl = gctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, fr);
+      fl.addColorStop(0, `rgba(255,255,255,${I})`); fl.addColorStop(0.35, `rgba(255,240,240,${0.6 * I})`); fl.addColorStop(1, 'rgba(255,240,240,0)');
+      gctx.fillStyle = fl; gctx.fillRect(g.cx - fr, g.cy - fr, fr * 2, fr * 2);
+    }
     glassState = key;
   };
 
@@ -353,12 +559,12 @@
     glassTarget = clamp((q - VIDEO_PART) / (1 - VIDEO_PART), 0, 1);
     intro.classList.toggle('is-scrolled', p > 0.005);
 
-    // flash + shake the moment the ball reaches the glass
+    // small sharp shake the moment the ball reaches the glass
     if (!impact && glassTarget > 0) { impact = true; intro.classList.add('is-impact'); }
     else if (impact && glassTarget <= 0) { impact = false; intro.classList.remove('is-impact'); }
-    // glass breaks: video canvas hands over to the shards, hero is revealed behind them
-    if (!hit && glassCur >= BREAK_AT) { hit = true; intro.classList.add('is-hit'); }
-    else if (hit && glassCur < BREAK_AT) { hit = false; intro.classList.remove('is-hit'); }
+    // from the impact on, the glass canvas takes over from the video and the hero sits behind the glass
+    if (!hit && glassCur > 0.0005) { hit = true; intro.classList.add('is-hit'); }
+    else if (hit && glassCur <= 0.0005) { hit = false; intro.classList.remove('is-hit'); }
 
     const introBottom = intro.getBoundingClientRect().bottom;
     nav.classList.toggle('is-solid', introBottom < 80);
@@ -371,7 +577,7 @@
       cur = Math.abs(diff) < 0.02 ? target : cur + diff * 0.22;
       draw(Math.round(cur));
       const gd = glassTarget - glassCur;
-      glassCur = Math.abs(gd) < 0.001 ? glassTarget : glassCur + gd * 0.3;
+      glassCur = Math.abs(gd) < 0.0005 ? glassTarget : glassCur + gd * 0.3;
       drawGlass(glassCur);
     }
   };

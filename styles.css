@@ -263,9 +263,9 @@ em { font-style: inherit; color: var(--red); }
 
 /* impact state */
 .intro.is-hit .stage { background: var(--black); transition: background .5s .1s; }
-/* is-impact: ball reaches the glass (flash + short sharp shake). is-hit: glass breaks, shards (drawn on #glass) reveal the hero. */
-.intro.is-impact .stage__flash { animation: flash .9s cubic-bezier(.2, .7, .3, 1) forwards; }
-.intro.is-impact .stage { animation: shake .3s linear .03s; }
+/* is-impact: ball reaches the glass (small sharp shake; the contact flash is drawn on #glass).
+   is-hit: from the impact on, the hero sits behind the clear glass drawn on #glass. */
+.intro.is-impact .stage { animation: shakeSm .22s linear; }
 .intro.is-hit .stage__canvas { opacity: 0; }
 .intro.is-hit .stage__vignette { opacity: 0; transition: none; }
 .intro.is-hit .hero { visibility: visible; pointer-events: auto; }
@@ -281,6 +281,10 @@ em { font-style: inherit; color: var(--red); }
   0% { opacity: 1; transform: scale(.05); }
   40% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes shakeSm {
+  0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(3px, -3px); }
+  60% { transform: translate(-2px, -1px); } 80% { transform: translate(1px, 2px); }
 }
 @keyframes shake {
   0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-7px, 4px); } 30% { transform: translate(6px, -5px); }
