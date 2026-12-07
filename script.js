@@ -269,6 +269,35 @@
   burger.addEventListener('click', () => setDrawer(!drawer.classList.contains('is-open')));
   $('.drawer__bg').addEventListener('click', () => setDrawer(false));
 
+  /* ---------------- Snap to the title section ---------------- */
+  // When scrolling comes to rest just short of, or a little past, the end of the intro,
+  // glide to the exact point where the "SET THE TONE" section fills the screen.
+  // The fixed nav sits over the hero's own top padding (sized to the nav height), so the
+  // title section's top edge lines up with the top of the screen.
+  let linkScrolling = false, linkTimer = 0, touching = false, snapping = false, snapTimer = 0, snapSafety = 0;
+  const introEndY = () => intro.offsetTop + intro.offsetHeight - stage.clientHeight;
+  const snapDone = () => { snapping = false; clearTimeout(snapSafety); };
+  const trySnap = () => {
+    if (prefersReducedMotion || linkScrolling || touching || snapping) return;
+    if (document.body.classList.contains('is-loading') || drawer.classList.contains('is-open') || $('#sheet').classList.contains('is-open')) return;
+    const end = introEndY(), y = window.scrollY, vh = window.innerHeight;
+    if (Math.abs(y - end) < 1) return;
+    if (y < end - vh * 0.12 || y > end + vh * 0.45) return;   // only near the end of the intro
+    snapping = true;
+    snapSafety = setTimeout(snapDone, 1000);
+    if (lenis) lenis.scrollTo(end, { duration: 0.6, easing: (t) => 1 - Math.pow(1 - t, 3), onComplete: snapDone });
+    else window.scrollTo({ top: end, behavior: 'smooth' });
+  };
+  const queueSnap = () => { clearTimeout(snapTimer); snapTimer = setTimeout(trySnap, 160); };
+  window.addEventListener('scroll', () => { if (!snapping) queueSnap(); }, { passive: true });
+  // the visitor takes over again: cancel any snap in progress
+  window.addEventListener('touchstart', () => {
+    touching = true; clearTimeout(snapTimer);
+    if (snapping) { snapDone(); if (lenis) lenis.scrollTo(window.scrollY, { immediate: true, force: true }); }
+  }, { passive: true });
+  window.addEventListener('touchend', () => { touching = false; queueSnap(); }, { passive: true });
+  window.addEventListener('wheel', () => { if (snapping) snapDone(); }, { passive: true });
+
   /* ---------------- Anchor links ---------------- */
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -281,6 +310,9 @@
     const wasOpen = drawer.classList.contains('is-open');
     if (wasOpen) setDrawer(false);
     const offset = -(nav.offsetHeight - 10);
+    // no title-section snapping while a link is gliding to its section
+    linkScrolling = true; clearTimeout(linkTimer); clearTimeout(snapTimer);
+    linkTimer = setTimeout(() => { linkScrolling = false; }, 1700);
     // links to sections below the intro skip it: jump to the end of the intro, then glide to the section
     const introEnd = intro.offsetTop + intro.offsetHeight - stage.clientHeight;
     if (id !== '#top' && window.scrollY < introEnd - 1) {
