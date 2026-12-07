@@ -207,7 +207,7 @@ em { font-style: inherit; color: var(--red); }
 
 /* ---------- Intro / scroll animation ---------- */
 /* 100vh pinned screen + ~5 screens for the sequence + a short hold on the revealed hero */
-.intro { position: relative; height: 640vh; background: var(--vbg); }
+.intro { position: relative; height: 300vh; background: var(--vbg); }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden;
   background: var(--vbg);

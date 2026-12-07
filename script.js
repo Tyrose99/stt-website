@@ -24,7 +24,7 @@
   const FAST_SECONDS = 2;            // windup + shot
   const VIDEO_PART = 0.8;            // video uses the first 80% of the sequence, glass the last 20%
   const FAST_SCROLL = 0.2 / VIDEO_PART; // = first 20% of the whole sequence
-  const SEQ_END = 5 / 5.4;           // pinned scroll = 5.4 screens: 5 for the sequence, 0.4 holding the revealed hero
+  const SEQ_END = 1;                 // pinned scroll = 2 screens, all of it the sequence; the hero lands as the pin releases
   const frames = new Array(FRAME_COUNT);
   const colors = new Array(FRAME_COUNT).fill('rgb(48,37,39)');
 
@@ -554,7 +554,7 @@
       return;
     }
     const p = introProgress();
-    const q = clamp(p / SEQ_END, 0, 1);                        // position in the 5-screen sequence
+    const q = clamp(p / SEQ_END, 0, 1);                        // position in the 2-screen sequence
     target = PACE(clamp(q / VIDEO_PART, 0, 1)) * (FRAME_COUNT - 1);
     glassTarget = clamp((q - VIDEO_PART) / (1 - VIDEO_PART), 0, 1);
     intro.classList.toggle('is-scrolled', p > 0.005);
@@ -570,26 +570,38 @@
     nav.classList.toggle('is-solid', introBottom < 80);
   };
 
-  const tick = () => {
+  // Frame-rate independent easing toward the scroll target, so fast flicks still glide through every frame.
+  // The glass also has a top speed, so even a hard flick plays the whole shatter (about 0.55s minimum).
+  let lastT = 0;
+  const GLASS_MAX_SPEED = 1.8; // glass progress per second
+  const tick = (t) => {
     update();
     if (!prefersReducedMotion) {
+      const dt = lastT ? Math.min(0.05, Math.max(0.001, (t - lastT) / 1000)) : 1 / 60;
+      lastT = t;
       const diff = target - cur;
-      cur = Math.abs(diff) < 0.02 ? target : cur + diff * 0.22;
+      cur = Math.abs(diff) < 0.02 ? target : cur + diff * (1 - Math.exp(-14 * dt));
       draw(Math.round(cur));
       const gd = glassTarget - glassCur;
-      glassCur = Math.abs(gd) < 0.0005 ? glassTarget : glassCur + gd * 0.3;
+      if (Math.abs(gd) < 0.0005) glassCur = glassTarget;
+      else {
+        const step = gd * (1 - Math.exp(-16 * dt)), cap = GLASS_MAX_SPEED * dt;
+        glassCur += Math.max(-cap, Math.min(cap, step));
+      }
       drawGlass(glassCur);
     }
   };
+  // jump the animation straight to where the scroll is (used when a link skips past the intro)
+  const settleIntro = () => { update(); cur = target; glassCur = glassTarget; drawn = -1; };
 
   /* ---------------- Smooth scroll (Lenis) ---------------- */
   let lenis = null;
   const startLoop = () => {
     if (window.Lenis && !prefersReducedMotion) {
-      lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 1 });
+      lenis = new window.Lenis({ lerp: 0.12, smoothWheel: true, wheelMultiplier: 1 });
       lenis.stop();
     }
-    const raf = (t) => { if (lenis) lenis.raf(t); tick(); requestAnimationFrame(raf); };
+    const raf = (t) => { if (lenis) lenis.raf(t); tick(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
   };
 
@@ -678,6 +690,12 @@
     const wasOpen = drawer.classList.contains('is-open');
     if (wasOpen) setDrawer(false);
     const offset = -(nav.offsetHeight - 10);
+    // links to sections below the intro skip it: jump to the end of the intro, then glide to the section
+    const introEnd = intro.offsetTop + intro.offsetHeight - stage.clientHeight;
+    if (id !== '#top' && window.scrollY < introEnd - 1) {
+      if (lenis) lenis.scrollTo(introEnd, { immediate: true, force: true }); else window.scrollTo(0, introEnd);
+      settleIntro();
+    }
     if (lenis) lenis.scrollTo(id === '#top' ? 0 : el, { offset, duration: 1.4 });
     else window.scrollTo({ top: id === '#top' ? 0 : el.getBoundingClientRect().top + window.scrollY + offset, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   });
