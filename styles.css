@@ -207,13 +207,12 @@ em { font-style: inherit; color: var(--red); }
 
 /* ---------- Intro / scroll animation ---------- */
 /* 100vh pinned screen + ~5 screens for the sequence + a short hold on the revealed hero */
-.intro { position: relative; height: 300vh; background: var(--vbg); }
+.intro { position: relative; height: 260vh; background: var(--vbg); }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden;
   background: var(--vbg);
 }
-.stage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage__glass { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.stage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .5s ease, filter .5s ease; }
 .stage__vignette {
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -263,11 +262,10 @@ em { font-style: inherit; color: var(--red); }
 
 /* impact state */
 .intro.is-hit .stage { background: var(--black); transition: background .5s .1s; }
-/* is-impact: ball reaches the glass (small sharp shake; the contact flash is drawn on #glass).
-   is-hit: from the impact on, the hero sits behind the clear glass drawn on #glass. */
-.intro.is-impact .stage { animation: shakeSm .22s linear; }
-.intro.is-hit .stage__canvas { opacity: 0; }
-.intro.is-hit .stage__vignette { opacity: 0; transition: none; }
+.intro.is-hit .stage__canvas { opacity: 0; filter: brightness(2.2) blur(6px); }
+.intro.is-hit .stage__vignette { opacity: 0; }
+.intro.is-hit .stage__flash { animation: flash .9s cubic-bezier(.2, .7, .3, 1) forwards; }
+.intro.is-hit .stage { animation: shake .38s linear .05s; }
 .intro.is-hit .hero { visibility: visible; pointer-events: auto; }
 .intro.is-hit .hero__slash { transform: rotate(-8deg) scaleX(1); transition: transform .7s var(--ease-out) .15s; }
 .intro.is-hit .hero__title { animation: slam .55s var(--ease-punch) .14s both; }
@@ -281,10 +279,6 @@ em { font-style: inherit; color: var(--red); }
   0% { opacity: 1; transform: scale(.05); }
   40% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.5); }
-}
-@keyframes shakeSm {
-  0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(3px, -3px); }
-  60% { transform: translate(-2px, -1px); } 80% { transform: translate(1px, 2px); }
 }
 @keyframes shake {
   0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-7px, 4px); } 30% { transform: translate(6px, -5px); }
@@ -560,7 +554,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--r
   .hero__title, .hero__tag, .hero__ctas { animation: none !important; }
   .intro.is-hit .hero__title, .intro.is-hit .hero__tag, .intro.is-hit .hero__ctas { opacity: 1; transition: opacity .6s ease; }
   .intro.is-hit .stage__canvas { opacity: .35; transition: opacity .6s ease; }
-  .intro.is-hit .stage, .intro.is-impact .stage { animation: none; }
-  .stage__glass { display: none; }
+  .intro.is-hit .stage { animation: none; }
+  .intro.is-hit .stage__flash { animation: none; }
   .stage__hint { display: none; }
 }
