@@ -32,7 +32,7 @@ html, body { margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; background: var(--black); }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
+.lenis.lenis-stopped { overflow: hidden; scrollbar-gutter: stable; }
 
 body {
   min-height: 100vh;
@@ -268,7 +268,11 @@ em { font-style: inherit; color: var(--red); }
 .intro.is-hit .stage { animation: shake .38s linear .05s; }
 .intro.is-hit .hero { visibility: visible; pointer-events: auto; }
 .intro.is-hit .hero__slash { transform: rotate(-8deg) scaleX(1); transition: transform .7s var(--ease-out) .15s; }
-/* Hero text stays hidden until it slams in (hero-slam, once per visit after the snap)
+/* Freeze: while the slam plays the stage is held on a fixed full-screen layer, so nothing slides. */
+.intro.is-locked .stage { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 5; }
+.intro.is-locked .stage__flash { animation-duration: .5s; }     /* white fills the screen, then clears fast */
+.intro.is-locked .stage__canvas { transition-duration: .35s; }
+/* Hero text stays hidden until it slams in (hero-slam, once per visit, while frozen)
    or is simply shown (hero-show: after the slam, links, reduced motion). */
 .hero__set { display: inline-block; position: relative; }
 .hero__title em { position: relative; }
@@ -298,14 +302,14 @@ em { font-style: inherit; color: var(--red); }
 .intro.hero-slam .hero__title em::before { animation: glowFlash .5s ease-out .27s both; }
 .intro.hero-slam .hero__shock { animation: shockwave .55s cubic-bezier(.2, .7, .3, 1) .27s both; }
 .intro.hero-slam .hero { animation: heroShake .2s linear .27s; }
-.intro.hero-slam .hero__tag { animation: rise .45s var(--ease-out) .45s both; }
+.intro.hero-slam .hero__tag { animation: rise .35s var(--ease-out) .42s both; }
 .intro.hero-slam .hero__ctas { opacity: 1; }
-.intro.hero-slam .hero__ctas > * { animation: rise .45s var(--ease-out) .56s both; }
-.intro.hero-slam .hero__ctas > :nth-child(2) { animation-delay: .66s; }
+.intro.hero-slam .hero__ctas > * { animation: rise .35s var(--ease-out) .5s both; }
+.intro.hero-slam .hero__ctas > :nth-child(2) { animation-delay: .58s; }
 @keyframes heroSlam {
-  0% { opacity: 0; transform: scale(1.8); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+  0% { opacity: 0; transform: scale(1.8); filter: blur(6px); animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
   25% { opacity: .9; }
-  58% { opacity: 1; transform: scale(.93); animation-timing-function: ease-out; }
+  58% { opacity: 1; transform: scale(.93); filter: blur(0); animation-timing-function: ease-out; }
   80% { transform: scale(1.03); animation-timing-function: ease-in-out; }
   100% { opacity: 1; transform: scale(1); }
 }
