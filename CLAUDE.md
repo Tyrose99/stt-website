@@ -1,3 +1,14 @@
+## Project info
+- Client / Business name: Set The Tone Lacrosse (STT)
+- Folder: ~/Websites/stt-website
+- GitHub repo: https://github.com/Tyrose99/stt-website
+- Live Vercel URL: https://stt-website-livid.vercel.app
+- Custom domain: -
+- Plan: -
+- Status: -
+- Date started: 2026-12-01
+
+
 # Website Build Rules (read before every task)
 
 I'm Justin. I don't code. I paste prompts and you do all the work: build, test, commit, push. Explain what you did in short, plain language at the end of every task.
