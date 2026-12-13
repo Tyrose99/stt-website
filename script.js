@@ -146,7 +146,7 @@
   }
 
   /* ---------------- Scroll state ---------------- */
-  let hit = false;
+  let hit = false, hitAt = 0;
   const introProgress = () => {
     const r = intro.getBoundingClientRect();
     const total = intro.offsetHeight - stage.clientHeight;
@@ -165,8 +165,11 @@
 
     // the ball reaches the screen at the end of the video: flash + shake, the hero slams in
     const atEnd = q >= 0.985 && cur >= FRAME_COUNT - 2.5;
-    if (!hit && atEnd) { hit = true; intro.classList.add('is-hit'); }
-    else if (hit && q < 0.985) { hit = false; intro.classList.remove('is-hit'); }
+    if (!hit && atEnd) { hit = true; hitAt = performance.now(); intro.classList.add('is-hit'); }
+    else if (hit && q < 0.985) {
+      hit = false; intro.classList.remove('is-hit');
+      if (!slamPlayed) intro.classList.remove('hero-show', 'hero-cue');   // hero text hidden again until it slams in
+    }
 
     const introBottom = intro.getBoundingClientRect().bottom;
     nav.classList.toggle('is-solid', introBottom < 80);
@@ -210,7 +213,7 @@
     setTimeout(() => loader.classList.add('is-gone'), prefersReducedMotion ? 50 : 900);
     if (prefersReducedMotion) {
       cur = target = 30; drawn = -1; draw(30);
-      intro.classList.add('is-hit');
+      intro.classList.add('is-hit', 'hero-show', 'hero-cue');
     }
   };
 
@@ -269,6 +272,44 @@
   burger.addEventListener('click', () => setDrawer(!drawer.classList.contains('is-open')));
   $('.drawer__bg').addEventListener('click', () => setDrawer(false));
 
+  /* ---------------- Hero slam ---------------- */
+  // Once per visit, when the snap lands on the hero, "SET" then "THE TONE." slam in (CSS: .hero-slam),
+  // with a short scroll hold (~1.1s). Any scroll, tap or key during it jumps straight to the end state.
+  // Afterwards (and for links / reduced motion) the hero is simply shown (.hero-show).
+  const SLAM_MS = 1100;
+  let slamPlayed = false, slamLock = false, slamPending = false, slamTimers = [];
+  const revealHero = () => { intro.classList.remove('hero-slam'); intro.classList.add('hero-show', 'hero-cue'); };
+  const endSlam = () => {
+    if (!slamLock && !slamPending) return;
+    slamTimers.forEach(clearTimeout); slamTimers = [];
+    slamPending = false;
+    revealHero();
+    slamLock = false;
+  };
+  const playSlam = () => {
+    if (slamPlayed || prefersReducedMotion) { revealHero(); return; }
+    slamPlayed = true;
+    // make sure the hero is up (the video can trail the snap by a few frames)
+    if (!hit) { cur = target; drawn = -1; draw(Math.round(cur)); update(); }
+    intro.classList.remove('hero-show', 'hero-cue', 'hero-slam');
+    // let the ball-impact flash (0.9s) mostly fade before the text slams in; only matters right after
+    // the impact. This short wait is not part of the scroll hold, and any input skips it.
+    const wait = Math.max(0, 600 - (performance.now() - hitAt));
+    slamPending = true;
+    slamTimers.push(setTimeout(() => {
+      slamPending = false;
+      void intro.offsetWidth;
+      intro.classList.add('hero-slam');
+      slamLock = true;   // nothing moves after the snap; any input ends the slam (no lenis.stop(): its
+                         // overflow:hidden on <html> would un-pin the sticky hero for the length of the slam)
+      slamTimers.push(setTimeout(() => intro.classList.add('hero-cue'), 950));
+      slamTimers.push(setTimeout(endSlam, SLAM_MS));
+    }, wait));
+  };
+  // the visitor wants to move on: finish instantly and let this same input scroll
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((type) =>
+    window.addEventListener(type, () => { if (slamLock || slamPending) endSlam(); }, { capture: true, passive: true }));
+
   /* ---------------- Snap to the hero ---------------- */
   // A downward scroll that starts inside the intro and comes to rest near its end (the last part
   // of the ball's flight, or a little past the hero) glides to the exact point where the
@@ -279,7 +320,7 @@
   let resting = true, gestureStartY = 0, lastY = 0;
   const introEndY = () => intro.offsetTop + intro.offsetHeight - stage.clientHeight;
   const snapDone = () => { snapping = false; clearTimeout(snapSafety); resting = true; lastY = window.scrollY; };
-  const blocked = () => prefersReducedMotion || linkScrolling || touching || snapping ||
+  const blocked = () => prefersReducedMotion || linkScrolling || touching || snapping || slamLock || slamPending ||
     document.body.classList.contains('is-loading') || drawer.classList.contains('is-open') || $('#sheet').classList.contains('is-open');
   const onRest = () => {
     resting = true;
@@ -289,13 +330,18 @@
     const end = introEndY(), vh = window.innerHeight;
     const movedDown = y > gestureStartY + 2;
     const startedInIntro = gestureStartY < end - 1;
-    if (!movedDown || !startedInIntro) return;                  // scrolling up, or already past the hero
-    if (Math.abs(y - end) < 1) return;
-    if (y < end - vh * 0.25 || y > end + vh * 0.7) return;      // only around the end of the intro
+    const nearEnd = y >= end - vh * 0.25 && y <= end + vh * 0.7;
+    if (!movedDown || !startedInIntro || !nearEnd) { if (hit) revealHero(); return; }   // no snap: just show the hero
+    if (Math.abs(y - end) < 1) { playSlam(); return; }          // landed exactly on the hero
     snapping = true;
-    snapSafety = setTimeout(snapDone, 1100);
-    if (lenis) lenis.scrollTo(end, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 3), onComplete: snapDone });
-    else window.scrollTo({ top: end, behavior: 'smooth' });
+    snapSafety = setTimeout(() => { if (snapping) { snapDone(); if (hit) revealHero(); } }, 1100);
+    const landed = () => {
+      if (!snapping) return;                                    // cancelled by the visitor
+      snapDone();
+      if (Math.abs(window.scrollY - introEndY()) < 2) playSlam(); else if (hit) revealHero();
+    };
+    if (lenis) lenis.scrollTo(end, { duration: 0.7, easing: (t) => 1 - Math.pow(1 - t, 3), onComplete: landed });
+    else { window.scrollTo({ top: end, behavior: 'smooth' }); setTimeout(landed, 750); }
   };
   const queueRest = () => { clearTimeout(snapTimer); snapTimer = setTimeout(onRest, 150); };
   window.addEventListener('scroll', () => {
@@ -326,6 +372,7 @@
     // no title-section snapping while a link is gliding to its section
     linkScrolling = true; clearTimeout(linkTimer); clearTimeout(snapTimer);
     if (snapping) snapDone();
+    endSlam(); slamPlayed = true; intro.classList.add('hero-show', 'hero-cue');   // links skip the slam
     linkTimer = setTimeout(() => { linkScrolling = false; resting = true; lastY = window.scrollY; }, 1700);
     // links to sections below the intro skip it: jump to the end of the intro, then glide to the section
     const introEnd = intro.offsetTop + intro.offsetHeight - stage.clientHeight;
