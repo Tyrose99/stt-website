@@ -10,7 +10,7 @@
   const notice = $('#notice'), backBtn = $('#backBtn'), nextBtn = $('#nextBtn'), foot = $('.sheet__foot'), progress = $('#progress');
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SAVE_KEY = 'stt-checkout';
-  const FIELDS = ['playerName', 'playerAge', 'position', 'level', 'parentName', 'email', 'phone', 'emergencyName', 'emergencyPhone'];
+  const FIELDS = ['playerName', 'playerAge', 'position', 'parentName', 'email', 'phone', 'emergencyName', 'emergencyPhone'];
   const TITLES = { info: 'Player info', service: 'Pick a service', date: 'Date and time', pay: 'Checkout', done: 'Confirmation' };
   const SHORT = { info: 'Info', service: 'Service', date: 'Date', pay: 'Checkout' };
   // names used by the other buttons on the page
@@ -32,7 +32,7 @@
   const load = () => (loading ||= fetch('/api/services').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((c) => {
     config = c;
     for (const s of c.services) { const p = $(`[data-price="${s.id}"]`); if (p) p.textContent = priceText(s); }
-    for (const [name, list] of [['position', c.positions], ['level', c.levels]]) form.elements[name].append(...list.map((t) => new Option(t, t)));
+    form.elements.position.append(...c.positions.map((t) => new Option(t, t)));
     $('#options').append(...c.services.map((s) => el('label', { className: 'option' },
       el('input', { type: 'radio', name: 'service', value: s.id }), el('i'),
       el('span', {}, el('strong', { textContent: s.name }), s.blurb), el('b', { textContent: priceText(s) }))));
@@ -57,7 +57,6 @@
       if (!val('playerName')) e.playerName = 'Enter the player\'s name.';
       if (!val('playerAge') || !Number.isInteger(age) || age < 4 || age > 99) e.playerAge = 'Enter an age from 4 to 99.';
       if (!val('position')) e.position = 'Pick a position.';
-      if (!val('level')) e.level = 'Pick an experience level.';
       if (!val('parentName') && !(age >= 18)) e.parentName = 'A parent or guardian is required for players under 18.';
       if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(val('email'))) e.email = 'Enter a valid email.';
       if (!phoneOk(val('phone'))) e.phone = 'Enter a phone number with area code.';
@@ -208,7 +207,7 @@
   const paintSummary = () => {
     const s = service(), noPrice = s.price == null;
     rows($('#summary'), [
-      ['Player', `${val('playerName')}, age ${val('playerAge')}`], ['Position', `${val('position')}, ${val('level')}`],
+      ['Player', `${val('playerName')}, age ${val('playerAge')}`], ['Position', val('position')],
       ['Parent / guardian', val('parentName')], ['Contact', `${val('email')}, ${val('phone')}`],
       ['Emergency', `${val('emergencyName')}, ${val('emergencyPhone')}`], ['Service', s.name],
       ['Date', s.needsDate && nice(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })], ['Time', s.needsDate && `${startLabel} (Eastern)`],

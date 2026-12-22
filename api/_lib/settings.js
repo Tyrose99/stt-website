@@ -88,4 +88,3 @@ export const POLICIES = {
 
 /* Choices in Step 1 */
 export const POSITIONS = ['Attack', 'Midfield', 'Defense', 'Goalie', 'Not sure'];
-export const LEVELS = ['Just starting', 'Beginner', 'Intermediate', 'Advanced'];

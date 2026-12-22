@@ -73,7 +73,7 @@ export function ownerEmail(o) {
     title: o.slot_conflict ? 'Time conflict' : o.starts_at ? 'New booking' : 'New order',
     intro: o.slot_conflict ? 'This customer paid, but someone else got the time first. Contact them to set a new time.' : `${o.service_name} for ${d.playerName}.`,
     rows: [['Service', o.service_name], ...when(o), ['Amount paid', usd(o.amount_cents)], ['Order number', o.order_no],
-      ['Player', d.playerName], ['Age', d.playerAge], ['Position', d.position], ['Experience', d.level],
+      ['Player', d.playerName], ['Age', d.playerAge], ['Position', d.position],
       ['Parent / guardian', d.parentName || 'Not given (player is 18 or older)'], ['Email', d.email], ['Phone', d.phone],
       ['Emergency contact', `${d.emergencyName}, ${d.emergencyPhone}`], ['Waiver', 'Agreed'], ['Photo / video consent', 'Agreed']],
     button: o.receipt_url ? { label: 'View receipt', url: o.receipt_url } : null,
