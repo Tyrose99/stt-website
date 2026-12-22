@@ -1,6 +1,7 @@
 /* =========================================================
    SET THE TONE LACROSSE: site script
-   Mockup only: no form sends or saves anything.
+   The contact, camps and newsletter forms are still mockups.
+   Booking and payment live in booking.js and /api.
    ========================================================= */
 (() => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -214,7 +215,7 @@
     loader.classList.add('is-done');
     setTimeout(() => {
       document.body.classList.remove('is-loading');
-      if (lenis) lenis.start();
+      if (lenis && !overlayOpen()) lenis.start();
     }, prefersReducedMotion ? 0 : 380);
     setTimeout(() => loader.classList.add('is-gone'), prefersReducedMotion ? 50 : 900);
     if (prefersReducedMotion) {
@@ -391,47 +392,12 @@
     });
   });
 
-  /* ---------------- Registration sheet ---------------- */
-  const sheet = $('#sheet'), sheetTitle = $('#sheetTitle'), sheetForm = $('#sheetForm');
-  let lastFocus = null;
-  const openSheet = (name) => {
-    lastFocus = document.activeElement;
-    if (drawer.classList.contains('is-open')) setDrawer(false);
-    sheetTitle.textContent = name || 'Training';
-    sheet.classList.remove('is-done');
-    sheetForm.reset();
-    sheet.classList.add('is-open');
-    sheet.setAttribute('aria-hidden', 'false');
-    if (lenis) lenis.stop();
-    setTimeout(() => $('#rName').focus({ preventScroll: true }), 450);
+  /* ---------------- Shared with booking.js ---------------- */
+  window.STT = {
+    lockScroll() { if (drawer.classList.contains('is-open')) setDrawer(false); if (lenis) lenis.stop(); },
+    unlockScroll() { if (lenis && !document.body.classList.contains('is-loading')) lenis.start(); },
   };
-  const closeSheet = () => {
-    sheet.classList.remove('is-open');
-    sheet.setAttribute('aria-hidden', 'true');
-    if (lenis) lenis.start();
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
-  };
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-register]');
-    if (t) { e.preventDefault(); openSheet(t.dataset.register); return; }
-    if (e.target.closest('[data-close]')) closeSheet();
-  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (sheet.classList.contains('is-open')) closeSheet();
-      else if (drawer.classList.contains('is-open')) setDrawer(false);
-    }
-    if (e.key === 'Tab' && sheet.classList.contains('is-open')) {
-      const f = $$('button, input, select, textarea, [href]', $('.sheet__panel')).filter((el) => el.offsetParent !== null);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-  sheetForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!validate(sheetForm)) return;
-    sheet.classList.add('is-done');            // mockup: nothing is sent or saved
-    setTimeout(() => $('.sheet__done .btn').focus({ preventScroll: true }), 300);
+    if (e.key === 'Escape' && drawer.classList.contains('is-open')) setDrawer(false);
   });
 })();

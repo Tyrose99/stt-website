@@ -113,49 +113,68 @@
         <p class="eyebrow" data-reveal>Training. Development. Results.</p>
         <h2 class="title" data-reveal>Train <em>with STT.</em></h2>
         <div class="cards" data-stagger>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">01</span>
-            <h3>Private Training</h3>
+            <h3><button class="card__open" type="button" data-register="private">Private Training</button></h3>
             <p class="card__sub">One-on-one work built around your goals.</p>
-            <p>Stick skills, shooting, footwork, lacrosse IQ, and video feedback. Built for tryouts and recruiting.</p>
-            <button class="btn btn--sm" data-register="Private Training"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>Stick skills, shooting, footwork, lacrosse IQ, and video feedback.</dd>
+              <dt>Who it's for</dt><dd>Players getting ready for tryouts and recruiting.</dd>
+            </dl>
+            <p class="card__price" data-price="private">$XX</p>
           </article>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">02</span>
-            <h3>Group &amp; Line Training</h3>
+            <h3><button class="card__open" type="button" data-register="group">Group &amp; Line Training</button></h3>
             <p class="card__sub">Small groups, high intensity, big impact.</p>
-            <p>Position-specific work for attack, midfield, defense, and goalies. For teams, clubs, and friend groups.</p>
-            <button class="btn btn--sm" data-register="Group &amp; Line Training"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>Position-specific work for attack, midfield, defense, and goalies.</dd>
+              <dt>Who it's for</dt><dd>Teams, clubs, and friend groups.</dd>
+            </dl>
+            <p class="card__price" data-price="group">$XX</p>
           </article>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">03</span>
-            <h3>Online Training</h3>
+            <h3><button class="card__open" type="button" data-register="online">Online Training</button></h3>
             <p class="card__sub">Train from anywhere.</p>
-            <p>Remote training resources straight from the STT coaches.</p>
-            <button class="btn btn--sm" data-register="Online Training"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>Remote training resources straight from the STT coaches.</dd>
+              <dt>Who it's for</dt><dd>Players who want to train from anywhere.</dd>
+            </dl>
+            <p class="card__price" data-price="online">$XX</p>
           </article>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">04</span>
-            <h3>Training Packets</h3>
+            <h3><button class="card__open" type="button" data-register="packets">Training Packets</button></h3>
             <p class="card__sub">Drills, plans, and systems.</p>
-            <p>Downloadable drills, practice plans, and systems for players at every level.</p>
-            <button class="btn btn--sm" data-register="Training Packets"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>Downloadable drills, practice plans, and systems.</dd>
+              <dt>Who it's for</dt><dd>Players at every level.</dd>
+            </dl>
+            <p class="card__price" data-price="packets">$XX</p>
           </article>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">05</span>
-            <h3>Recruitment Seminars</h3>
+            <h3><button class="card__open" type="button" data-register="seminars">Recruitment Seminars</button></h3>
             <p class="card__sub">Know the path.</p>
-            <p>Online sessions that walk players and families through college recruiting.</p>
-            <button class="btn btn--sm" data-register="Recruitment Seminars"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>Online sessions that walk you through college recruiting.</dd>
+              <dt>Who it's for</dt><dd>Players and families.</dd>
+            </dl>
+            <p class="card__price" data-price="seminars">$XX</p>
           </article>
-          <article class="card" data-tilt>
+          <article class="card card--service" data-tilt>
             <span class="card__num">06</span>
-            <h3>Clinics &amp; 3v3 Tournaments</h3>
+            <h3><button class="card__open" type="button" data-register="clinics">Clinics &amp; 3v3 Tournaments</button></h3>
             <p class="card__sub">Camps, clinics, and 3v3 events.</p>
-            <p>More touches, more reps, more fun. Compete and get better in a single afternoon.</p>
-            <button class="btn btn--sm" data-register="Clinics &amp; 3v3 Tournaments"><span>Sign Up</span></button>
+            <dl class="card__facts">
+              <dt>What's included</dt><dd>More touches, more reps, more fun, all in a single afternoon.</dd>
+              <dt>Who it's for</dt><dd>Players who want to compete and get better.</dd>
+            </dl>
+            <p class="card__price" data-price="clinics">$XX</p>
           </article>
         </div>
+        <div class="training__cta" data-reveal><button class="btn btn--xl" type="button" data-register><span>Sign Up / Order</span></button></div>
       </div>
     </section>
 
@@ -321,33 +340,80 @@
     </div>
   </footer>
 
-  <!-- REGISTRATION PANEL (mockup: nothing is sent or saved) -->
-  <div class="sheet" id="sheet" aria-hidden="true">
+  <!-- SIGN UP / ORDER PANEL (booking.js) -->
+  <div class="sheet" id="sheet" aria-hidden="true" inert>
     <div class="sheet__bg" data-close></div>
     <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-      <button class="sheet__x" data-close aria-label="Close">&times;</button>
-      <p class="eyebrow">Registration</p>
-      <h2 class="sheet__title" id="sheetTitle">Training</h2>
-      <form class="sheet__form" id="sheetForm" novalidate>
-        <div class="field"><label for="rName">Player name</label><input id="rName" required autocomplete="off"></div>
-        <div class="row">
-          <div class="field"><label for="rAge">Age</label><input id="rAge" type="number" min="4" max="99" inputmode="numeric" required></div>
-          <div class="field"><label for="rPos">Position</label>
-            <select id="rPos" required><option value="">Select</option><option>Attack</option><option>Midfield</option><option>Defense</option><option>Goalie</option><option>Not sure yet</option></select>
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="sheetTitle" tabindex="-1">Player info</h2>
+        <button class="sheet__x" type="button" data-close aria-label="Close">&times;</button>
+        <ol class="progress" id="progress"></ol>
+      </div>
+      <form class="sheet__body" id="bookForm" novalidate data-lenis-prevent>
+        <p class="notice" id="notice" role="alert" hidden></p>
+
+        <section class="step" data-step="info">
+          <div class="field"><label for="b_playerName">Player name</label><input id="b_playerName" name="playerName" autocomplete="off" maxlength="100" aria-describedby="e_playerName"><p class="field__err" id="e_playerName"></p></div>
+          <div class="row">
+            <div class="field"><label for="b_playerAge">Player age</label><input id="b_playerAge" name="playerAge" type="number" min="4" max="99" inputmode="numeric" autocomplete="off" aria-describedby="e_playerAge"><p class="field__err" id="e_playerAge"></p></div>
+            <div class="field"><label for="b_position">Position</label><select id="b_position" name="position" aria-describedby="e_position"><option value="">Select</option></select><p class="field__err" id="e_position"></p></div>
           </div>
-        </div>
-        <div class="field"><label for="rParent">Parent / guardian</label><input id="rParent" autocomplete="off"></div>
-        <div class="row">
-          <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" required autocomplete="off"></div>
-          <div class="field"><label for="rPhone">Phone</label><input id="rPhone" type="tel" autocomplete="off"></div>
-        </div>
-        <button class="btn btn--full" type="submit"><span>Continue to Payment</span></button>
+          <div class="field"><label for="b_level">Experience level</label><select id="b_level" name="level" aria-describedby="e_level"><option value="">Select</option></select><p class="field__err" id="e_level"></p></div>
+          <div class="field"><label for="b_parentName">Parent / guardian name <span class="field__opt" id="parentHint">(required under 18)</span></label><input id="b_parentName" name="parentName" autocomplete="name" maxlength="100" aria-describedby="e_parentName"><p class="field__err" id="e_parentName"></p></div>
+          <div class="row row--contact">
+            <div class="field"><label for="b_email">Email</label><input id="b_email" name="email" type="email" autocomplete="email" maxlength="200" aria-describedby="e_email"><p class="field__err" id="e_email"></p></div>
+            <div class="field"><label for="b_phone">Phone</label><input id="b_phone" name="phone" type="tel" autocomplete="tel" maxlength="30" aria-describedby="e_phone"><p class="field__err" id="e_phone"></p></div>
+          </div>
+          <div class="row row--contact">
+            <div class="field"><label for="b_emergencyName">Emergency contact</label><input id="b_emergencyName" name="emergencyName" autocomplete="off" maxlength="100" aria-describedby="e_emergencyName"><p class="field__err" id="e_emergencyName"></p></div>
+            <div class="field"><label for="b_emergencyPhone">Emergency phone</label><input id="b_emergencyPhone" name="emergencyPhone" type="tel" autocomplete="off" maxlength="30" aria-describedby="e_emergencyPhone"><p class="field__err" id="e_emergencyPhone"></p></div>
+          </div>
+        </section>
+
+        <section class="step" data-step="service" hidden>
+          <div class="options" id="options" role="radiogroup" aria-labelledby="sheetTitle"></div>
+          <p class="field__err" id="e_service"></p>
+        </section>
+
+        <section class="step" data-step="date" hidden>
+          <div class="cal">
+            <div class="cal__head">
+              <button type="button" class="cal__nav" id="calPrev" aria-label="Previous month">&lsaquo;</button>
+              <h3 class="cal__month" id="calMonth" aria-live="polite"></h3>
+              <button type="button" class="cal__nav" id="calNext" aria-label="Next month">&rsaquo;</button>
+            </div>
+            <div class="cal__week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="cal__days" id="calDays"></div>
+          </div>
+          <div class="times" id="times" aria-live="polite"></div>
+          <p class="field__err" id="e_start"></p>
+        </section>
+
+        <section class="step" data-step="pay" hidden>
+          <dl class="summary" id="summary"></dl>
+          <div class="agree">
+            <label class="check"><input type="checkbox" name="waiver" aria-describedby="e_waiver"><span>I have read and agree to the STT waiver.</span></label>
+            <details><summary>Read the waiver</summary><p id="waiverText"></p></details>
+            <p class="field__err" id="e_waiver"></p>
+          </div>
+          <div class="agree">
+            <label class="check"><input type="checkbox" name="media" aria-describedby="e_media"><span>I agree to the photo and video consent.</span></label>
+            <details><summary>Read the consent</summary><p id="mediaText"></p></details>
+            <p class="field__err" id="e_media"></p>
+          </div>
+          <p class="testnote" id="testNote" hidden></p>
+        </section>
+
+        <section class="step done" data-step="done" hidden>
+          <div class="done__burst" id="burst" aria-hidden="true"></div>
+          <h3 class="done__title" id="doneTitle"></h3>
+          <p class="done__sub" id="doneSub"></p>
+          <dl class="summary" id="doneSummary"></dl>
+        </section>
       </form>
-      <div class="sheet__done" role="status">
-        <i class="tick tick--lg"></i>
-        <h3>Registration opens soon.</h3>
-        <p>Check back shortly or join the newsletter to hear first.</p>
-        <button class="btn btn--ghost" data-close><span>Close</span></button>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost" type="button" id="backBtn"><span>Back</span></button>
+        <button class="btn" type="submit" form="bookForm" id="nextBtn"><span>Continue</span></button>
       </div>
     </div>
   </div>
@@ -356,5 +422,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
   <script src="/script.js" defer></script>
+  <script src="/booking.js" defer></script>
 </body>
 </html>

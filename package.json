@@ -1,0 +1,12 @@
+{
+  "name": "stt-website",
+  "private": true,
+  "type": "module",
+  "description": "Set The Tone Lacrosse: static site + booking functions (Vercel)",
+  "engines": { "node": ">=20" },
+  "scripts": { "setup-db": "node --env-file=.env.local scripts/setup-db.js" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "stripe": "^23.4.0"
+  }
+}
