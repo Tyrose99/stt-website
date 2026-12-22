@@ -306,6 +306,7 @@
   const open = async (name) => {
     if (step === 'done') reset();
     pendingService = ALIAS[name] || name;
+    window.STT.skipIntro();
     show(); go('info', 0);
     setTimeout(() => title.focus({ preventScroll: true }), 60);
     try {

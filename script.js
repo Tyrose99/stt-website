@@ -346,6 +346,14 @@
   // anything that still moves the page while frozen (e.g. touch momentum) is put straight back
   window.addEventListener('scroll', () => { if (locked && Math.abs(window.scrollY - lockY) > 0.5) window.scrollTo(0, lockY); }, { passive: true });
 
+  // jump past the intro to the finished hero (menu links and the sign-up buttons)
+  const skipIntro = () => {
+    finishSlam(); slamPlayed = true; intro.classList.add('hero-show', 'hero-cue');
+    if (window.scrollY >= introEndY() - 1) return;
+    if (lenis) lenis.scrollTo(introEndY(), { immediate: true, force: true }); else window.scrollTo(0, introEndY());
+    settleIntro();
+  };
+
   /* ---------------- Anchor links ---------------- */
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -394,6 +402,7 @@
 
   /* ---------------- Shared with booking.js ---------------- */
   window.STT = {
+    skipIntro,
     lockScroll() { if (drawer.classList.contains('is-open')) setDrawer(false); if (lenis) lenis.stop(); },
     unlockScroll() { if (lenis && !document.body.classList.contains('is-loading')) lenis.start(); },
   };
