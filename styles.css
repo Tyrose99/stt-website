@@ -641,6 +641,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--r
 .day:hover:not(:disabled) { border-color: var(--white); }
 .day:disabled { border-color: transparent; background: none; color: #5c5c5c; font-weight: 700; cursor: default; }
 .day[aria-pressed="true"], .time[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
+.times { scroll-margin-bottom: 22px; }
 .times:empty { display: none; }
 .times h3 { margin: 4px 0 12px; font-size: 24px; }
 .times__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -689,6 +690,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
   .grain { animation: none; }
+  .sheet__panel { transition: none; }
   .ticker__track { animation: none; }
   .intro { height: auto; }
   .stage { position: relative; height: 100vh; height: 100svh; }
