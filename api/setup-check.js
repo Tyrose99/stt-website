@@ -4,10 +4,10 @@ import { paymentsReady } from './_lib/stripe.js';
 import { json } from './_lib/http.js';
 
 export function GET() {
-  const missing = ['DATABASE_URL', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'RESEND_API_KEY', 'OWNER_EMAIL'].filter((n) => !process.env[n]);
+  const missing = ['DATABASE_URL', 'STT_API_KEY', 'STRIPE_WEBHOOK_SECRET', 'RESEND_API_KEY', 'OWNER_EMAIL'].filter((n) => !process.env[n]);
   return json({
     ready: !missing.length && paymentsReady(), mode: PAYMENT_MODE, missing,
-    ...(process.env.STRIPE_SECRET_KEY && !paymentsReady() ? { problem: `STRIPE_SECRET_KEY is not a ${PAYMENT_MODE} key` } : {}),
+    ...(process.env.STT_API_KEY && !paymentsReady() ? { problem: `STT_API_KEY is not a ${PAYMENT_MODE} key` } : {}),
     optionalNotSet: ['EMAIL_FROM', 'EMAIL_REPLY_TO'].filter((n) => !process.env[n]),
     pricesNotSet: SERVICES.filter((s) => s.price == null).map((s) => s.name),
   });

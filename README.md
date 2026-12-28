@@ -10,7 +10,7 @@ Variables to add in Vercel (Project > Settings > Environment Variables), never i
 | Name | What it is |
 |---|---|
 | `DATABASE_URL` | Added automatically by the Neon database (Preview and Development only until launch) |
-| `STRIPE_SECRET_KEY` | Stripe test key, starts with `sk_test_` |
+| `STT_API_KEY` | Stripe test key, starts with `sk_test_` |
 | `STRIPE_WEBHOOK_SECRET` | From the Stripe webhook, starts with `whsec_` |
 | `RESEND_API_KEY` | From Resend, starts with `re_` |
 | `OWNER_EMAIL` | Where new booking emails go |
